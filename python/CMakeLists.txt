@@ -94,6 +94,28 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/python/singa/proto)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/python/rafiki)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/src/api)
 
+# Stage the local storage module for Python 3 in both storage builds. Skip
+# in-source configurations so generated package files never enter the source
+# tree; the generated flag makes construction fail clearly when disabled.
+IF(USE_PYTHON3)
+    IF(NOT "${CMAKE_CURRENT_BINARY_DIR}" STREQUAL "${CMAKE_CURRENT_SOURCE_DIR}")
+        SET(NEURSTORE_STORAGE_PY "${PROJECT_SOURCE_DIR}/examples/neurstore/python/storage.py")
+        # A disabled build without the example source still refreshes the flag,
+        # so an older build tree cannot keep a stale enabled=True value.
+        IF(USE_ONNX_STORAGE OR EXISTS "${NEURSTORE_STORAGE_PY}")
+            CONFIGURE_FILE("${NEURSTORE_STORAGE_PY}"
+                           "${CMAKE_BINARY_DIR}/python/singa/storage.py" COPYONLY)
+        ENDIF()
+        IF(USE_ONNX_STORAGE)
+            SET(NEURSTORE_STORAGE_ENABLED "True")
+        ELSE()
+            SET(NEURSTORE_STORAGE_ENABLED "False")
+        ENDIF()
+        FILE(WRITE "${CMAKE_BINARY_DIR}/python/singa/_storage_config.py"
+             "enabled = ${NEURSTORE_STORAGE_ENABLED}\n")
+    ENDIF()
+ENDIF()
+
 IF(USE_PYTHON3)
 	SET(SWIG_PYTHON3 "-py3")
 ELSE()
